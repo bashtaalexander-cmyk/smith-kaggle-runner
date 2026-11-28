@@ -1,4 +1,5 @@
 name: SMITH edit recovery 31B evaluation
+# Quota-reset retry 2026-11-28T23:20Z. Candidate and evaluation panel unchanged.
 on:
   push:
     paths:
