@@ -1,0 +1,10 @@
+PASS python -m py_compile test_neo_preedit8.py
+PASS exact_single_prompt_delta
+PASS ambiguous_match_regression
+PASS invalid_argument_immediate_retry_regression
+PASS exact_model_and_budget
+PASS zip_crc_root_and_payload
+zip_sha256=6c87535e2d3acbd56b7cc2ba78a23ae1216f468fe0351204dc9d69785e9ed56f
+test_sha256=72782b30e0b8e673878c5299aafd743e1c0ab255f6e40f597a4007fb4069b111
+independent_audit=PASS
+scope=CPU configuration/package regression only; not Gemma inference or official PASS
