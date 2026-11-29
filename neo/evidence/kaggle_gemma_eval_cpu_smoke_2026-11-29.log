@@ -1,0 +1,22 @@
+repository=https://github.com/dreamyang-liu/kaggle-gemma-eval
+commit=d60541dab0a5424dc4767d987123526fcf3aa4e5
+bash_syntax=PASS evaluate.sh scripts/setup.sh
+python_compile=PASS eval/gateway.py eval/passk.py eval/run_eval.py scripts/package_submission.py
+gateway_cpu_smoke=PASS
+gateway_http_status=502 expected_missing_upstream
+upstream_model=smoke-model
+upstream_temperature=0.0
+removed_fields=reasoning,chat_template_kwargs,thinking_token_budget
+setup_exit=2
+setup_error=no Kaggle credentials found
+docker=MISSING
+nvidia_smi=MISSING
+kaggle_cli=MISSING
+tasks_jsonl=MISSING
+wheelhouse=MISSING
+repository_license=NONE
+exact_model_id=google/gemma-4-31B-it-qat-w4a16-ct
+model_revision=UNPINNED
+weights_checksum=UNAVAILABLE
+
+Scope: CPU gateway and syntax smoke only. No Docker evaluation, model download, QAT inference, billing, or official Kaggle verdict occurred.
