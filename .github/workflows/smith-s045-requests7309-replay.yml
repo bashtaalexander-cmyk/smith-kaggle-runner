@@ -57,9 +57,9 @@ jobs:
           python -m venv /tmp/requests-venv
           /tmp/requests-venv/bin/pip install -q pytest pytest-httpbin trustme
           set +e
-          PYTHONPATH=requests-baseline /tmp/requests-venv/bin/python -m pytest -q requests-baseline/tests/test_utils.py > /tmp/baseline.log 2>&1
+          PYTHONPATH=$GITHUB_WORKSPACE/requests-baseline /tmp/requests-venv/bin/python -m pytest -q requests-baseline/tests/test_utils.py > /tmp/baseline.log 2>&1
           B=$?
-          PYTHONPATH=requests-s041 /tmp/requests-venv/bin/python -m pytest -q requests-s041/tests/test_utils.py > /tmp/s041.log 2>&1
+          PYTHONPATH=$GITHUB_WORKSPACE/requests-s041 /tmp/requests-venv/bin/python -m pytest -q requests-s041/tests/test_utils.py > /tmp/s041.log 2>&1
           S=$?
           set -e
           python - "$B" "$S" <<'PY'
