@@ -1,0 +1,87 @@
+name: SMITH import graph guard 31B evaluation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: smith-import-graph-guard-31b
+jobs:
+  starter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - run: python -m pip install kaggle==1.8.4
+      - name: Run a private copy of the official starter on Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p starter evidence
+          kaggle kernels pull ryanholbrook/getting-started-gemma-4-developer-agent -m -p starter
+          export KERNEL="alexbashta/smith-import-graph-guard-31b-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python - <<'PY'
+          import base64, hashlib, json, os, zipfile
+          from pathlib import Path
+
+          APPROVED_SHA = "dfecf3f29bda6d7017890cfd7ebd06e875a7d45d7e7151e9ce83016e03b8c546"
+          APPROVED_B64 = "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"
+          meta_path = Path("starter/kernel-metadata.json")
+          meta = json.loads(meta_path.read_text())
+          notebook_path = meta_path.parent / meta["code_file"]
+          notebook = json.loads(notebook_path.read_text())
+          old = "MODEL_NAME = 'gemma-4-12b-it-qat-w4a16-ct'"
+          new = "MODEL_NAME = 'gemma-4-31b-it-qat-w4a16-ct'"
+          count = 0
+          for cell in notebook["cells"]:
+              source = cell["source"]
+              source = "".join(source) if isinstance(source, list) else source
+              count += source.count(old) + source.count(new)
+              cell["source"] = source.replace(old, new)
+          assert count == 1, "Unexpected starter model selection"
+          assert meta["enable_gpu"] and not meta["enable_internet"]
+          assert meta["machine_shape"] == "NvidiaL4"
+          assert any("31b" in model for model in meta["model_sources"])
+
+          approved_zip = Path("starter/smith_s046_import_graph_guard.zip")
+          approved_zip.write_bytes(base64.b64decode(APPROVED_B64))
+          actual_sha = hashlib.sha256(approved_zip.read_bytes()).hexdigest()
+          assert actual_sha == APPROVED_SHA, (actual_sha, APPROVED_SHA)
+          with zipfile.ZipFile(approved_zip) as archive:
+              assert archive.testzip() is None
+              assert "agent.yaml" in archive.namelist()
+          candidate = "APPROVED_CANDIDATE_B64 = " + repr(APPROVED_B64) + chr(10) + "from pathlib import Path\nimport base64, hashlib, zipfile\n\nAPPROVED_CANDIDATE_SHA = 'dfecf3f29bda6d7017890cfd7ebd06e875a7d45d7e7151e9ce83016e03b8c546'\nAPPROVED_CANDIDATE_ZIP = Path('/kaggle/working/smith_s046_import_graph_guard.zip')\nAPPROVED_CANDIDATE_ZIP.write_bytes(base64.b64decode(APPROVED_CANDIDATE_B64))\nassert hashlib.sha256(APPROVED_CANDIDATE_ZIP.read_bytes()).hexdigest() == APPROVED_CANDIDATE_SHA\nAGENT_DIR = WORKING_DIR / 'smith_import_graph_guard_31b'\nAGENT_DIR.mkdir()\nwith zipfile.ZipFile(APPROVED_CANDIDATE_ZIP) as archive:\n    assert archive.testzip() is None\n    assert 'agent.yaml' in archive.namelist()\n    archive.extractall(AGENT_DIR)\n"
+          model_cell = next(c for c in notebook["cells"] if new in c["source"] and "from swegemma.models import load_tasks" in c["source"])
+          model_cell["source"] += "\n" + candidate
+          eval_cell = next(c for c in notebook["cells"] if "SAMPLE_TASKS = tasks[:2]" in c["source"])
+          eval_cell["source"] = eval_cell["source"].replace("SAMPLE_TASKS = tasks[:2]", "by_id = {task.instance_id: task for task in tasks}\nSAMPLE_TASKS = [by_id[key] for key in ('rich_3454', 'fastapi_14609', 'requests_7328', 'rich_3063', 'fastapi_15763', 'requests_7309')]")
+          eval_cell["source"] = eval_cell["source"].replace("display(submission_df)", "submission_df.to_json(WORKING_DIR / 'predictions.jsonl', orient='records', lines=True)\ndisplay(submission_df)")
+          evidence_setup = "import hashlib, json, os\nassert eval_config.submission_dir == AGENT_DIR\ncandidate_zip = APPROVED_CANDIDATE_ZIP\ncandidate_sha = hashlib.sha256(candidate_zip.read_bytes()).hexdigest()\nassert candidate_sha == APPROVED_CANDIDATE_SHA\nconfig_sha = hashlib.sha256((AGENT_DIR / 'eval_config.yaml').read_bytes()).hexdigest()\nprint('Active approved candidate', candidate_zip, candidate_sha, config_sha, 'max_tool_calls', max_tool_calls)\n"
+          checkpoint = "    row = dict(id=task.instance_id, resolved=result.resolved, test_exit_code=result.test_exit_code, duration_seconds=result.duration_seconds, tool_calls=result.tool_calls, prediction=patch, candidate_sha256=candidate_sha, eval_config_sha256=config_sha, trace_path=f'results/traces/trace_{task.instance_id}.json', run_id=SMITH_RUN_ID)\n    journal = WORKING_DIR / 'official-verdicts.jsonl'\n    pending = journal.with_suffix('.tmp')\n    with pending.open('w', encoding='utf-8') as out:\n        if journal.exists():\n            out.write(journal.read_text(encoding='utf-8'))\n        out.write(json.dumps(row) + '\\n')\n        out.flush()\n        os.fsync(out.fileno())\n    pending.replace(journal)\n"
+          eval_cell["source"] = "SMITH_RUN_ID = " + repr(os.environ["GITHUB_RUN_ID"]) + "\n" + eval_cell["source"]
+          eval_cell["source"] = eval_cell["source"].replace("evaluator = Evaluator(eval_config)", evidence_setup + "evaluator = Evaluator(eval_config)").replace("    predictions.append(", checkpoint + "    predictions.append(")
+          compile(model_cell["source"], "model cell", "exec")
+          compile(eval_cell["source"], "evaluator cell", "exec")
+          notebook_path.write_text(json.dumps(notebook))
+          meta.pop("id_no", None)
+          meta.update(id=os.environ["KERNEL"], title=os.environ["KERNEL"].split("/")[1].replace("-", " ").title(), is_private=True)
+          meta["dataset_sources"] = list(dict.fromkeys(meta.get("dataset_sources", []) + ["alexbashta/gemma-agent-test"]))
+          meta_path.write_text(json.dumps(meta))
+          Path("starter/smith_s046_import_graph_guard.zip").replace("starter/smith_s046_import_graph_guard.zip")
+          print("Approved candidate SHA256:", actual_sha)
+          print("Kaggle notebook:", "https://www.kaggle.com/code/" + meta["id"])
+          PY
+          kaggle kernels push -p starter --accelerator NvidiaL4 -t 3000 2>&1 | tee evidence/push.log
+          for attempt in $(seq 1 104); do
+            status="$(kaggle kernels status "$KERNEL" 2>&1)"
+            printf '%s %s\n' "$(date -u +%FT%TZ)" "$status" | tee -a evidence/status.log
+            case "${status,,}" in
+              *complete*) kaggle kernels output "$KERNEL" -p evidence/output; exit 0 ;;
+              *error*|*cancel*) kaggle kernels output "$KERNEL" -p evidence/output || true; exit 1 ;;
+            esac
+            sleep 30
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smith-import-graph-guard-31b-evidence
+          path: evidence/
