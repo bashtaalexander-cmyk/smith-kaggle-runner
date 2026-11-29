@@ -50,10 +50,10 @@ jobs:
           set -euo pipefail
           cp -a requests-base requests-baseline
           cp -a requests-base requests-s041
-          git -C requests-baseline apply --check /tmp/baseline.patch
-          git -C requests-s041 apply --check /tmp/s041.patch
-          git -C requests-baseline apply /tmp/baseline.patch
-          git -C requests-s041 apply /tmp/s041.patch
+          git -C requests-baseline apply --recount --check /tmp/baseline.patch
+          git -C requests-s041 apply --recount --check /tmp/s041.patch
+          git -C requests-baseline apply --recount /tmp/baseline.patch
+          git -C requests-s041 apply --recount /tmp/s041.patch
           python -m venv /tmp/requests-venv
           /tmp/requests-venv/bin/pip install -q pytest pytest-httpbin trustme
           set +e
@@ -70,7 +70,7 @@ jobs:
           sl=Path("/tmp/s041.log").read_text(errors="replace")
           lines=["# S045 — requests_7309 exact-base CPU replay","",
            "Base: psf/requests 7407309c8a8a73aa2f4337184025d440bbedab7a.",
-           "Both production patches passed git apply --check on separate clean worktrees.",
+           "Recovered exported production copies (terminal newline plus git --recount) passed git apply --check on separate clean worktrees; these are not byte-exact raw patches.",
            "Same command: python -m pytest -q tests/test_utils.py.","",
            f"- Baseline CPU exit: {b}; log SHA-256: {hashlib.sha256(bl.encode()).hexdigest()}.",
            f"- S041 CPU exit: {s}; log SHA-256: {hashlib.sha256(sl.encode()).hexdigest()}.","",
