@@ -1,5 +1,8 @@
 name: SMITH import graph guard 31B evaluation
 on:
+  push:
+    paths:
+      - ".github/workflows/smith-s046-manual.yml"
   workflow_dispatch:
 permissions:
   contents: read
