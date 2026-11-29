@@ -55,7 +55,7 @@ jobs:
           git -C requests-baseline apply --recount /tmp/baseline.patch
           git -C requests-s041 apply --recount /tmp/s041.patch
           python -m venv /tmp/requests-venv
-          /tmp/requests-venv/bin/pip install -q pytest pytest-httpbin trustme
+          /tmp/requests-venv/bin/pip install -q pytest pytest-httpbin trustme urllib3 charset_normalizer idna certifi
           set +e
           PYTHONPATH=$GITHUB_WORKSPACE/requests-baseline/src /tmp/requests-venv/bin/python -m pytest -q requests-baseline/tests/test_utils.py > /tmp/baseline.log 2>&1
           B=$?
