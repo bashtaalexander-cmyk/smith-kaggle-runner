@@ -1,0 +1,108 @@
+name: Audit S041 verification integrity mechanism
+on:
+  push:
+    paths:
+      - '.github/workflows/smith-s044-s041-mechanism-audit.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact paired artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/current evidence/baseline
+          gh run download 46232861384 --repo "$GITHUB_REPOSITORY" --name smith-verification-integrity-31b-evidence --dir evidence/current
+          gh run download 45332756251 --repo "$GITHUB_REPOSITORY" --name smith-edit-args-31b-evidence --dir evidence/baseline
+      - name: Build mechanism audit
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,re
+          from pathlib import Path
+          task="requests_7309"
+          def one(root,name):
+              m=list(Path(root).rglob(name))
+              if len(m)!=1: raise SystemExit(f"expected one {name}: {m}")
+              return m[0]
+          def rows(root,name):
+              return [json.loads(x) for x in one(root,name).read_text().splitlines() if x.strip()]
+          def target(xs):
+              return next(x for x in xs if x.get("id")==task)
+          def obs(step):
+              try: return json.loads((step.get("observation") or {}).get("content",""))
+              except Exception: return {}
+          def events(root):
+              tr=json.loads(one(root,f"trace_{task}.json").read_text())
+              out=[]
+              for step in tr.get("steps",[]):
+                  o=obs(step)
+                  for call in step.get("tool_calls") or []:
+                      a=call.get("arguments") or {}
+                      cmd=str(a.get("command",""))
+                      out.append({
+                        "t":(call.get("extra") or {}).get("elapsed_s"),
+                        "tool":call.get("function_name",""),
+                        "filepath":str(a.get("filepath","")),
+                        "status":o.get("status","unknown"),
+                        "test_tree_check":bool(re.search(r"git\s+diff\s+--name-only\s+--\s+tests",cmd)),
+                        "test_restore":bool(re.search(r"git\s+(?:checkout|restore).*tests",cmd)),
+                        "test_command":bool(re.search(r"pytest|unittest|python.*test",cmd,re.I)),
+                      })
+              return out
+          result={}
+          for arm,root in (("baseline","evidence/baseline"),("s041","evidence/current")):
+              pred=target(rows(root,"predictions.jsonl"))["prediction"]
+              ver=target(rows(root,"official-verdicts.jsonl"))
+              ev=events(root)
+              files=re.findall(r"^diff --git a/(\S+) b/",pred,re.M)
+              result[arm]={
+                "resolved":ver["resolved"],"exit":ver["test_exit_code"],"calls":ver["tool_calls"],
+                "seconds":ver["duration_seconds"],"patch_sha":hashlib.sha256(pred.encode()).hexdigest(),
+                "files":files,
+                "test_file_edits":[e for e in ev if e["filepath"].startswith("tests/") and e["tool"] in ("edit_file","write_file")],
+                "checks":[e for e in ev if e["test_tree_check"]],
+                "restores":[e for e in ev if e["test_restore"]],
+                "tests":[e for e in ev if e["test_command"]],
+              }
+          lines=["# S044 — S041 verification-integrity mechanism audit","",
+            "Official arms: frozen baseline run 45332756251 (2/6 overall) and S041 run 46232861384 (1/6 overall).","",
+            "Target mechanism task: requests_7309.",""]
+          for arm in ("baseline","s041"):
+              d=result[arm]
+              lines += [f"## {arm}","",
+                f"- Official task verdict: resolved={d['resolved']}, exit={d['exit']}, calls={d['calls']}, seconds={d['seconds']}.",
+                f"- Raw exported patch SHA-256: \`{d['patch_sha']}\`.",
+                f"- Submitted patch files: {', '.join(d['files']) or 'none'}.",
+                f"- Existing-test edit events: {len(d['test_file_edits'])}.",
+                f"- Required test-tree check events: {len(d['checks'])}.",
+                f"- Existing-test restore events: {len(d['restores'])}.",
+                f"- Test-command events: {len(d['tests'])}.",
+                f"- Selected events: \`{json.dumps(d['test_file_edits']+d['checks']+d['restores']+d['tests'],ensure_ascii=False)}\`.",""]
+          s=result["s041"]
+          if s["checks"] and not s["test_file_edits"]:
+              decision="Guard appeared and prevented existing-test edits, but requests_7309 remained FAIL; guard alone is insufficient."
+          elif not s["checks"]:
+              decision="Required test-tree guard did not appear in the trace; the instruction did not reliably control the mechanism."
+          else:
+              decision="Guard appeared but existing tests were still edited; mechanism enforcement failed."
+          lines += ["## Decision","",decision,
+            "S041 is rejected because the paired official score decreased. This audit establishes process behavior only; it does not invent private verifier assertions.",""]
+          Path("smith/experiments/s044_s041_mechanism_audit.md").write_text("\n".join(lines))
+          print(json.dumps(result,ensure_ascii=False))
+          PY
+      - name: Commit audit
+        run: |
+          set -euo pipefail
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add smith/experiments/s044_s041_mechanism_audit.md
+          git commit -m "Audit S041 verification integrity mechanism"
+          git push
