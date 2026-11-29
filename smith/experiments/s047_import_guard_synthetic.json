@@ -1,0 +1,69 @@
+{
+  "before_import": {
+    "argv": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+      "-c",
+      "import demo_pkg"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "stale_grep": {
+    "argv": [
+      "grep",
+      "-R",
+      "-n",
+      "--include=*.py",
+      "removed",
+      "demo_pkg"
+    ],
+    "exit": 0,
+    "stdout": "demo_pkg/__init__.py:1:from .removed import VALUE\n",
+    "stderr": ""
+  },
+  "stale_import": {
+    "argv": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+      "-c",
+      "import demo_pkg"
+    ],
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/tmp/tmpxduynuor/demo_pkg/__init__.py\", line 1, in <module>\n    from .removed import VALUE\nModuleNotFoundError: No module named 'demo_pkg.removed'\n"
+  },
+  "fixed_grep": {
+    "argv": [
+      "grep",
+      "-R",
+      "-n",
+      "--include=*.py",
+      "removed",
+      "demo_pkg"
+    ],
+    "exit": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "fixed_import": {
+    "argv": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+      "-c",
+      "import demo_pkg"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "dependency_import": {
+    "argv": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+      "-c",
+      "import demo_pkg"
+    ],
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/tmp/tmpxduynuor/demo_pkg/__init__.py\", line 1, in <module>\n    import dependency_not_installed_for_smith_test\nModuleNotFoundError: No module named 'dependency_not_installed_for_smith_test'\n"
+  },
+  "dependency_classification": "missing_third_party_dependency"
+}
