@@ -1,0 +1,88 @@
+name: CPU replay rich 3063 paired patches
+on:
+  push:
+    paths:
+      - '.github/workflows/smith-s040-rich3063-cpu-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: smith
+      - uses: actions/checkout@v4
+        with:
+          repository: Textualize/rich
+          ref: 368e8ad77c95a6bef8f9d332039091d1417296bc
+          path: rich-base
+      - name: Prepare exact clean worktrees
+        run: |
+          set -euo pipefail
+          cp -a rich-base rich-baseline
+          cp -a rich-base rich-s023
+          git -C rich-baseline apply --check ../smith/smith/experiments/s039_rich3063_baseline_production.patch
+          git -C rich-s023 apply --check ../smith/smith/experiments/s039_rich3063_s023_production.patch
+          git -C rich-baseline apply ../smith/smith/experiments/s039_rich3063_baseline_production.patch
+          git -C rich-s023 apply ../smith/smith/experiments/s039_rich3063_s023_production.patch
+      - name: Run same public CPU tests
+        run: |
+          set +e
+          python -m venv /tmp/rich-venv
+          /tmp/rich-venv/bin/pip install -q pytest
+          PYTHONPATH=rich-baseline /tmp/rich-venv/bin/python -m pytest -q rich-baseline/tests/test_markup.py > /tmp/baseline.log 2>&1
+          B=$?
+          PYTHONPATH=rich-s023 /tmp/rich-venv/bin/python -m pytest -q rich-s023/tests/test_markup.py > /tmp/s023.log 2>&1
+          S=$?
+          set -e
+          python - "$B" "$S" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          b,s=map(int,sys.argv[1:])
+          bl=Path("/tmp/baseline.log").read_text(errors="replace")
+          sl=Path("/tmp/s023.log").read_text(errors="replace")
+          report=f"""# S040 — rich_3063 exact-base CPU replay
+
+Base repository: Textualize/rich
+Base commit: \`368e8ad77c95a6bef8f9d332039091d1417296bc\`
+Test command (both arms): \`python -m pytest -q tests/test_markup.py\`
+
+Both production patches passed \`git apply --check\` on the exact clean base before application.
+
+## Results
+
+- Official-PASS baseline patch CPU exit: {b}
+- Official-FAIL S023 patch CPU exit: {s}
+- Baseline log SHA-256: \`{hashlib.sha256(bl.encode()).hexdigest()}\`
+- S023 log SHA-256: \`{hashlib.sha256(sl.encode()).hexdigest()}\`
+
+## Baseline tail
+
+~~~text
+{bl[-4000:]}
+~~~
+
+## S023 tail
+
+~~~text
+{sl[-4000:]}
+~~~
+
+This is a CPU replay of public repository tests, not an official swegemma.Evaluator result.
+"""
+          Path("smith/smith/experiments/s040_rich3063_cpu_replay.md").write_text(report)
+          if b!=0: raise SystemExit("baseline public test replay failed")
+          if s==0: raise SystemExit("S023 unexpectedly passed public test replay; inspect semantics")
+          PY
+      - name: Commit replay evidence
+        working-directory: smith
+        run: |
+          set -euo pipefail
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add smith/experiments/s040_rich3063_cpu_replay.md
+          git commit -m "Record exact-base CPU replay for rich 3063"
+          git push
