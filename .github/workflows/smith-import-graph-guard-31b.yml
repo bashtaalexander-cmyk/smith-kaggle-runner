@@ -51,19 +51,7 @@ jobs:
           with zipfile.ZipFile(approved_zip) as archive:
               assert archive.testzip() is None
               assert "agent.yaml" in archive.namelist()
-          candidate = """from pathlib import Path
-import hashlib, zipfile
-
-APPROVED_CANDIDATE_SHA = 'dfecf3f29bda6d7017890cfd7ebd06e875a7d45d7e7151e9ce83016e03b8c546'
-APPROVED_CANDIDATE_ZIP = Path('/kaggle/working/smith_s046_import_graph_guard.zip')
-assert hashlib.sha256(APPROVED_CANDIDATE_ZIP.read_bytes()).hexdigest() == APPROVED_CANDIDATE_SHA
-AGENT_DIR = WORKING_DIR / 'smith_import_graph_guard_31b'
-AGENT_DIR.mkdir()
-with zipfile.ZipFile(APPROVED_CANDIDATE_ZIP) as archive:
-    assert archive.testzip() is None
-    assert 'agent.yaml' in archive.namelist()
-    archive.extractall(AGENT_DIR)
-"""
+          candidate = "from pathlib import Path\nimport hashlib, zipfile\n\nAPPROVED_CANDIDATE_SHA = 'dfecf3f29bda6d7017890cfd7ebd06e875a7d45d7e7151e9ce83016e03b8c546'\nAPPROVED_CANDIDATE_ZIP = Path('/kaggle/working/smith_s046_import_graph_guard.zip')\nassert hashlib.sha256(APPROVED_CANDIDATE_ZIP.read_bytes()).hexdigest() == APPROVED_CANDIDATE_SHA\nAGENT_DIR = WORKING_DIR / 'smith_import_graph_guard_31b'\nAGENT_DIR.mkdir()\nwith zipfile.ZipFile(APPROVED_CANDIDATE_ZIP) as archive:\n    assert archive.testzip() is None\n    assert 'agent.yaml' in archive.namelist()\n    archive.extractall(AGENT_DIR)\n"
           model_cell = next(c for c in notebook["cells"] if new in c["source"] and "from swegemma.models import load_tasks" in c["source"])
           model_cell["source"] += "\n" + candidate
           eval_cell = next(c for c in notebook["cells"] if "SAMPLE_TASKS = tasks[:2]" in c["source"])
