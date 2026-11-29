@@ -1,0 +1,19 @@
+2026-11-29T18:18:56Z
+neo_31b_candidate.zip d6711762bd59beb44f83313f204eb77b9defbf6bc6dc86b10b59cf2163bf9d90
+structure/yaml assertions: PASS
+neo_31b_without_search_gate.zip 7ca2c6db814026b854b24280048eba9ec689d31316c0d17267a76bd80355a644
+structure/yaml assertions: PASS
+one-sentence ablation assertion: PASS
+working tree payload equals candidate ZIP: PASS
+Archive: neo_31b_candidate.zip
+  agent.yaml OK
+  eval_config.yaml OK
+  system.md OK
+No errors detected in compressed data.
+Archive: neo_31b_without_search_gate.zip
+  agent.yaml OK
+  eval_config.yaml OK
+  system.md OK
+No errors detected in compressed data.
+
+Scope: package/layout/config integrity only. This is not Gemma 4 31B inference, official agent compilation, or swegemma.Evaluator evidence.
