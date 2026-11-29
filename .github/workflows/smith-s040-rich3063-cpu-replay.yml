@@ -24,10 +24,14 @@ jobs:
           set -euo pipefail
           cp -a rich-base rich-baseline
           cp -a rich-base rich-s023
-          git -C rich-baseline apply --check $GITHUB_WORKSPACE/smith/smith/experiments/s039_rich3063_baseline_production.patch
-          git -C rich-s023 apply --check $GITHUB_WORKSPACE/smith/smith/experiments/s039_rich3063_s023_production.patch
-          git -C rich-baseline apply $GITHUB_WORKSPACE/smith/smith/experiments/s039_rich3063_baseline_production.patch
-          git -C rich-s023 apply $GITHUB_WORKSPACE/smith/smith/experiments/s039_rich3063_s023_production.patch
+          cp \$GITHUB_WORKSPACE/smith/smith/experiments/s039_rich3063_baseline_production.patch /tmp/baseline.patch
+          cp \$GITHUB_WORKSPACE/smith/smith/experiments/s039_rich3063_s023_production.patch /tmp/s023.patch
+          printf "\\n" >> /tmp/baseline.patch
+          printf "\\n" >> /tmp/s023.patch
+          git -C rich-baseline apply --check /tmp/baseline.patch
+          git -C rich-s023 apply --check /tmp/s023.patch
+          git -C rich-baseline apply /tmp/baseline.patch
+          git -C rich-s023 apply /tmp/s023.patch
       - name: Run same public CPU tests
         run: |
           set +e
