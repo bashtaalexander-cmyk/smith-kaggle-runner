@@ -15,6 +15,7 @@ S046 scored **1/6**. It produced no FAIL→PASS transition and regressed `rich_3
 - `official-verdicts.jsonl` SHA-256: `79557d18030bc4d6cd2e8acba88963be9213048752efa15417b9df2266418d6c`
 - `predictions.jsonl` SHA-256: `f26e06896069a5d5d3a7c8a7691aff2f97eb27cbbfe832bc658a257c94e0d230`
 - Drive evidence: https://drive.google.com/file/d/1vbocQj4xJXwToHz_DwdS89jBRsUl4HvX/view
+- Post-run Kaggle quota: `03:56 / 30 hrs` used; **26:04 free GPU time remains**. No billing and no duplicate run.
 
 | task | S046 | exit | seconds | calls | frozen | transition |
 |---|---:|---:|---:|---:|---:|---|
