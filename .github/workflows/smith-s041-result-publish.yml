@@ -1,0 +1,93 @@
+name: Publish S041 official result
+on:
+  push:
+    paths:
+      - '.github/workflows/smith-s041-result-publish.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: '46232861384'
+      SOURCE_ARTIFACT: smith-verification-integrity-31b-evidence
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify official evidence
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --name "$SOURCE_ARTIFACT" --dir evidence
+          python - <<'PY'
+          import csv
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("evidence")
+          matches = list(root.rglob("official-verdicts.jsonl"))
+          if len(matches) != 1:
+              raise SystemExit(f"expected one official-verdicts.jsonl, found {len(matches)}")
+          rows = [json.loads(line) for line in matches[0].read_text().splitlines() if line]
+          expected = {
+              "rich_3454", "fastapi_14609", "requests_7328",
+              "rich_3063", "fastapi_15763", "requests_7309",
+          }
+          ids = [row["id"] for row in rows]
+          if len(rows) != 6 or len(set(ids)) != 6 or set(ids) != expected:
+              raise SystemExit(f"unexpected task set: {ids}")
+          fields = [
+              "id", "resolved", "test_exit_code", "duration_seconds",
+              "tool_calls", "candidate_sha256", "eval_config_sha256", "run_id",
+          ]
+          output = Path("smith/experiments/s043_s041_official_metrics.csv")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          with output.open("w", newline="") as stream:
+              writer = csv.DictWriter(stream, fieldnames=fields)
+              writer.writeheader()
+              writer.writerows({key: row.get(key) for key in fields} for row in rows)
+          passed = [row["id"] for row in rows if row["resolved"]]
+          failed = [row["id"] for row in rows if not row["resolved"]]
+          artifact_files = sorted(
+              (str(path.relative_to(root)), hashlib.sha256(path.read_bytes()).hexdigest())
+              for path in root.rglob("*") if path.is_file()
+          )
+          report = [
+              "# S037 — S041 official six-task result",
+              "",
+              "UTC: 2026-11-29",
+              "",
+              "Source run: https://github.com/" + __import__("os").environ["GITHUB_REPOSITORY"] + "/actions/runs/" + __import__("os").environ["SOURCE_RUN"],
+              "",
+              f"Official swegemma.Evaluator result: **{len(passed)}/6 PASS**.",
+              "",
+              "PASS: " + (", ".join(passed) or "none"),
+              "",
+              "FAIL: " + (", ".join(failed) or "none"),
+              "",
+              "Candidate SHA-256: `" + str(rows[0].get("candidate_sha256")) + "`.",
+              "",
+              "Eval config SHA-256: `" + str(rows[0].get("eval_config_sha256")) + "`.",
+              "",
+              "Per-task duration, tool calls and exit codes are in `s043_s041_official_metrics.csv`.",
+              "",
+              "## Evidence file hashes",
+              "",
+          ]
+          report.extend(f"- `{name}` — `{digest}`" for name, digest in artifact_files)
+          report.append("")
+          Path("smith/experiments/s043_s041_official_result.md").write_text("\n".join(report))
+          print(json.dumps({"pass": passed, "fail": failed, "count": len(passed)}))
+          PY
+      - name: Commit verified summary
+        run: |
+          set -euo pipefail
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add smith/experiments/s043_s041_official_result.md smith/experiments/s043_s041_official_metrics.csv
+          git commit -m "Record S041 official six-task result"
+          git push
