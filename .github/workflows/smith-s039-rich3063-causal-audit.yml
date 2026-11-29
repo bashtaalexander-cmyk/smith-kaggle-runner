@@ -1,0 +1,121 @@
+name: Audit S023 rich 3063 causal evidence
+on:
+  push:
+    paths:
+      - '.github/workflows/smith-s039-rich3063-causal-audit.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact paired artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/current evidence/baseline
+          gh run download 46201097887 --repo "$GITHUB_REPOSITORY" --name smith-edit-recovery-31b-evidence --dir evidence/current
+          gh run download 45332756251 --repo "$GITHUB_REPOSITORY" --name smith-edit-args-31b-evidence --dir evidence/baseline
+      - name: Build causal audit
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, re
+          from pathlib import Path
+
+          task="rich_3063"
+          def one(root, name):
+              m=list(Path(root).rglob(name))
+              if len(m)!=1: raise SystemExit(f"expected one {name} in {root}, got {m}")
+              return m[0]
+          def jsonl(root,name):
+              p=one(root,name)
+              return [json.loads(x) for x in p.read_text().splitlines() if x.strip()]
+          def row(rows):
+              return next(x for x in rows if x.get("id")==task)
+          def prod_patch(p):
+              blocks=re.split(r"(?=^diff --git )",p,flags=re.M)
+              keep=[]
+              for b in blocks:
+                  m=re.match(r"diff --git a/(\S+) b/(\S+)",b)
+                  if m and m.group(1)=="rich/markup.py": keep.append(b)
+              return "".join(keep)
+          def stats(p):
+              files=re.findall(r"^diff --git a/(\S+) b/",p,re.M)
+              adds=sum(1 for l in p.splitlines() if l.startswith("+") and not l.startswith("+++"))
+              dels=sum(1 for l in p.splitlines() if l.startswith("-") and not l.startswith("---"))
+              return files,adds,dels,hashlib.sha256(p.encode()).hexdigest()
+          def trace_info(root):
+              tr=json.loads(one(root,f"trace_{task}.json").read_text())
+              events=[]
+              for st in tr.get("steps",[]):
+                  raw=(st.get("observation") or {}).get("content","")
+                  try: obs=json.loads(raw)
+                  except Exception: obs={}
+                  for c in st.get("tool_calls") or []:
+                      a=c.get("arguments") or {}
+                      events.append({
+                       "t":(c.get("extra") or {}).get("elapsed_s"),
+                       "tool":c.get("function_name",""),
+                       "file":a.get("filepath",""),
+                       "status":obs.get("status","unknown"),
+                       "error":str(obs.get("error") or obs.get("error_message") or "")[:160],
+                      })
+              return events
+          data={}
+          for arm,root in [("baseline","evidence/baseline"),("s023","evidence/current")]:
+              pred=row(jsonl(root,"predictions.jsonl"))["prediction"]
+              ver=row(jsonl(root,"official-verdicts.jsonl"))
+              pp=prod_patch(pred)
+              files,adds,dels,sha=stats(pred)
+              ev=trace_info(root)
+              prod=[e for e in ev if e["file"]=="rich/markup.py" and e["tool"] in ("edit_file","write_file")]
+              tests=[e for e in ev if e["tool"]=="run_command"]
+              logs=list(Path(root).rglob(f"*{task}*.log"))
+              tail=""
+              if logs:
+                  lines=logs[0].read_text(errors="replace").splitlines()
+                  chosen=[x for x in lines if re.search(r"FAIL|ERROR|exit|resolved|test",x,re.I)]
+                  tail="\n".join(chosen[-30:])[-5000:]
+              data[arm]={"pred":pred,"prod":pp,"files":files,"adds":adds,"dels":dels,"sha":sha,
+                         "resolved":ver.get("resolved"),"exit":ver.get("test_exit_code"),
+                         "duration":ver.get("duration_seconds"),"calls":ver.get("tool_calls"),
+                         "prod_events":prod,"log_tail":tail}
+          # exact production-only patches are evidence; no hidden tests/task text.
+          Path("smith/experiments/s039_rich3063_baseline_production.patch").write_text(data["baseline"]["prod"])
+          Path("smith/experiments/s039_rich3063_s023_production.patch").write_text(data["s023"]["prod"])
+          import difflib
+          delta="".join(difflib.unified_diff(data["baseline"]["prod"].splitlines(True),data["s023"]["prod"].splitlines(True),fromfile="baseline",tofile="s023"))
+          Path("smith/experiments/s039_rich3063_patch_delta.diff").write_text(delta)
+          out=["# S039 — rich_3063 official regression causal audit","",
+           "Paired official runs: baseline 45332756251 (PASS) vs S023 46201097887 (FAIL).",""]
+          for arm in ("baseline","s023"):
+              d=data[arm]
+              out += [f"## {arm}","",
+                f"- Official resolved: {d['resolved']}; test exit: {d['exit']}; duration: {d['duration']}; tool calls: {d['calls']}.",
+                f"- Raw agent_patch SHA-256: \`{d['sha']}\`.",
+                f"- Patch files: {', '.join(d['files'])}; additions {d['adds']}; deletions {d['dels']}.",
+                f"- Production edit events on rich/markup.py: \`{json.dumps(d['prod_events'],ensure_ascii=False)}\`.",""]
+              if d["log_tail"]:
+                  out += ["Evaluator/log evidence excerpt:","", "~~~text",d["log_tail"],"~~~",""]
+          out += ["## Exact production-patch comparison","",
+            "- Baseline production patch: [s039_rich3063_baseline_production.patch](s039_rich3063_baseline_production.patch)",
+            "- S023 production patch: [s039_rich3063_s023_production.patch](s039_rich3063_s023_production.patch)",
+            "- Exact delta: [s039_rich3063_patch_delta.diff](s039_rich3063_patch_delta.diff)","",
+            "## Causality status","",
+            "The first confirmed evaluator-level failure is the official non-zero test exit in S023. A semantic root cause is only confirmed if the log excerpt identifies the failing test/assertion; otherwise it remains missing evidence, not a hypothesis.",""]
+          Path("smith/experiments/s039_rich3063_causal_audit.md").write_text("\n".join(out))
+          PY
+      - name: Commit audit
+        run: |
+          set -euo pipefail
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add smith/experiments/s039_rich3063_*
+          git commit -m "Audit S023 rich 3063 official regression"
+          git push
