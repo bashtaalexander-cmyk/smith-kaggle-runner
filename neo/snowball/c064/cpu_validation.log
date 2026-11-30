@@ -1,0 +1,13 @@
+test_active_kaggle_event_fails_closed (test_gpu_reserve_gate.ReserveGateTests.test_active_kaggle_event_fails_closed) ... ok
+test_fresh_zero_activity_requested_timeout_preserves_reserve (test_gpu_reserve_gate.ReserveGateTests.test_fresh_zero_activity_requested_timeout_preserves_reserve) ... ok
+test_global_cap_fallback_preserves_reserve (test_gpu_reserve_gate.ReserveGateTests.test_global_cap_fallback_preserves_reserve) ... ok
+test_insufficient_quota_fails_closed (test_gpu_reserve_gate.ReserveGateTests.test_insufficient_quota_fails_closed) ... ok
+test_no_authoritative_server_cap_fails_closed (test_gpu_reserve_gate.ReserveGateTests.test_no_authoritative_server_cap_fails_closed) ... ok
+test_queued_workflow_fails_closed (test_gpu_reserve_gate.ReserveGateTests.test_queued_workflow_fails_closed) ... ok
+test_server_timeout_works_without_shape_specific_global_cap (test_gpu_reserve_gate.ReserveGateTests.test_server_timeout_works_without_shape_specific_global_cap) ... ok
+test_stale_observation_fails_closed (test_gpu_reserve_gate.ReserveGateTests.test_stale_observation_fails_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
