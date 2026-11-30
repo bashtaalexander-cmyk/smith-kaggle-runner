@@ -1,0 +1,34 @@
+cycle_id=SWB-WORK-20261130-0224
+role=Work
+scope=CPU deterministic counterexamples only; not Gemma inference or official PASS
+
+PREEDIT8_POLICY
+initial_run=FAIL test_schema_error_requires_immediate_corrected_retry
+confirmed_checker_bug=corrected retry at call 9 was incorrectly rejected by cap 8
+fix=allow cap+1 only for the immediate corrected schema retry
+rerun=PASS 5/5
+PASS ambiguous_match_requires_unique_context_read
+PASS premature_edit_before_localization_rejected
+PASS immediate_corrected_schema_retry
+PASS scratch_only_diff_not_counted_as_production
+PASS grounded_production_edit_at_call_8
+checker_sha256=69c70cb3227f03548c2de579baf0ef337d5ca4a1f32f58bbae4eb3c26f0aa479
+test_sha256=e654e4c3f5c3c31542d3651d4a9f9bb6f5e83150713f90df29133542e0a70b94
+
+LOCAL_SOURCE_GUARD
+PASS installed_copy_rejected
+PASS checkout_copy_accepted
+PASS local_namespace_accepted
+PASS mixed_local_foreign_namespace_rejected
+checker_sha256=c35792fb5fdadef861b3b76e3ca4e793c56730397d357cc03da29f3a3ee74240
+
+FAIL_CLOSED_VERIFICATION
+PASS caught_assertion_exit_zero_rejected
+PASS scratch_only_diff_rejected
+PASS pre_edit_failure_not_final_verification
+PASS clean_post_edit_production_diff_accepted
+checker_sha256=f3c45bd132056cbc2f8fe10a8238cc89796604d83d714e6d8e8987b84d3f3c6c
+combined_test_sha256=d1211cf0cc408c237940591a7f0c02de422e0b6fec3bfd9ab92ff275e2255676
+
+GPU=NOT_STARTED
+reason=research/CPU/coordinator gates incomplete; existing runner does not prove remote Kaggle cancellation on GitHub timeout
