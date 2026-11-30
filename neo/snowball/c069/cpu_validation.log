@@ -1,0 +1,9 @@
+test_exported_bytes_are_hashed_without_normalization (test_historical_patch_inventory.HistoricalPatchInventoryTests.test_exported_bytes_are_hashed_without_normalization) ... ok
+test_known_base_does_not_make_export_exact_raw (test_historical_patch_inventory.HistoricalPatchInventoryTests.test_known_base_does_not_make_export_exact_raw) ... ok
+test_recovered_copy_is_separate (test_historical_patch_inventory.HistoricalPatchInventoryTests.test_recovered_copy_is_separate) ... ok
+test_unknown_base_records_both_blockers (test_historical_patch_inventory.HistoricalPatchInventoryTests.test_unknown_base_records_both_blockers) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.013s
+
+OK
