@@ -1,0 +1,30 @@
+name: NEO Kaggle read-only preflight
+on:
+  push:
+    branches: [neo-cpu-connector-probe]
+    paths: ['.github/workflows/neo-kaggle-auth-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: python -m pip install kaggle==1.8.4
+      - name: Read own notebook statuses (no push)
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kaggle kernels list --user alexbashta --page-size 100 --csv > /tmp/neo-kernels.csv
+          python - <<'PY'
+          import csv, subprocess
+          rows=list(csv.DictReader(open('/tmp/neo-kernels.csv')))
+          print('Notebook count:',len(rows))
+          for row in rows:
+              ref=row.get('ref','')
+              if ref.startswith('alexbashta/'):
+                  p=subprocess.run(['kaggle','kernels','status',ref],capture_output=True,text=True,timeout=20)
+                  print(ref, p.returncode, p.stdout.strip())
+                  if p.returncode: raise SystemExit('Status query failed')
+          PY
