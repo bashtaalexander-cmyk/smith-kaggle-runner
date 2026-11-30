@@ -1,0 +1,11 @@
+test_one_grounded_corrected_retry_is_accepted (test_schema_retry_state.SchemaRetryResetTests.test_one_grounded_corrected_retry_is_accepted) ... ok
+test_reset_preserves_source_evidence_byte_for_byte (test_schema_retry_state.SchemaRetryResetTests.test_reset_preserves_source_evidence_byte_for_byte) ... ok
+test_retry_with_extra_or_missing_schema_keys_is_rejected (test_schema_retry_state.SchemaRetryResetTests.test_retry_with_extra_or_missing_schema_keys_is_rejected) ... ok
+test_retry_with_stale_context_is_rejected (test_schema_retry_state.SchemaRetryResetTests.test_retry_with_stale_context_is_rejected) ... ok
+test_schema_error_clears_all_stale_edit_arguments (test_schema_retry_state.SchemaRetryResetTests.test_schema_error_clears_all_stale_edit_arguments) ... ok
+test_second_retry_is_rejected (test_schema_retry_state.SchemaRetryResetTests.test_second_retry_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
