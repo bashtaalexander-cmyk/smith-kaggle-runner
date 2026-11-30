@@ -1,0 +1,12 @@
+test_ambiguous_context_cannot_be_bound (test_source_evidence_binding.SourceEvidenceBindingTests.test_ambiguous_context_cannot_be_bound) ... ok
+test_exact_revision_bytes_and_unique_context_are_accepted (test_source_evidence_binding.SourceEvidenceBindingTests.test_exact_revision_bytes_and_unique_context_are_accepted) ... ok
+test_identical_bytes_on_wrong_revision_are_rejected (test_source_evidence_binding.SourceEvidenceBindingTests.test_identical_bytes_on_wrong_revision_are_rejected) ... ok
+test_missing_file_is_rejected (test_source_evidence_binding.SourceEvidenceBindingTests.test_missing_file_is_rejected) ... ok
+test_same_path_modified_bytes_are_rejected (test_source_evidence_binding.SourceEvidenceBindingTests.test_same_path_modified_bytes_are_rejected) ... ok
+test_symlink_escape_is_rejected (test_source_evidence_binding.SourceEvidenceBindingTests.test_symlink_escape_is_rejected) ... ok
+test_tampered_offset_is_rejected (test_source_evidence_binding.SourceEvidenceBindingTests.test_tampered_offset_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.003s
+
+OK
