@@ -1,0 +1,12 @@
+test_clean_exact_head_is_accepted (test_git_checkout_guard.GitCheckoutGuardTests.test_clean_exact_head_is_accepted) ... ok
+test_nested_directory_is_not_accepted_as_checkout_root (test_git_checkout_guard.GitCheckoutGuardTests.test_nested_directory_is_not_accepted_as_checkout_root) ... ok
+test_non_repository_is_rejected (test_git_checkout_guard.GitCheckoutGuardTests.test_non_repository_is_rejected) ... ok
+test_tracked_modification_is_rejected (test_git_checkout_guard.GitCheckoutGuardTests.test_tracked_modification_is_rejected) ... ok
+test_unresolvable_expected_revision_is_rejected (test_git_checkout_guard.GitCheckoutGuardTests.test_unresolvable_expected_revision_is_rejected) ... ok
+test_untracked_file_is_rejected (test_git_checkout_guard.GitCheckoutGuardTests.test_untracked_file_is_rejected) ... ok
+test_wrong_head_is_rejected (test_git_checkout_guard.GitCheckoutGuardTests.test_wrong_head_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.151s
+
+OK
