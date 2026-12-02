@@ -1,0 +1,46 @@
+name: SMITH verified Kaggle entry
+on:
+  push:
+    paths:
+      - .github/workflows/smith-verified-entry-dec02.yml
+permissions:
+  contents: read
+concurrency: smith-verified-kaggle-entry
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      COMPETITION: gemma-4-developer-agent
+      NOTEBOOK: alexbashta/smith-edit-args-31b-45332756251-1
+    steps:
+      - run: python -m pip install kaggle==1.8.4
+      - name: Check existing entries and submit verified notebook version
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          kaggle competitions submissions "$COMPETITION" --csv > evidence/before.csv
+          python - <<'PY'
+          import csv
+          import sys
+          from pathlib import Path
+          with Path('evidence/before.csv').open(newline='', encoding='utf-8-sig') as source:
+              rows = list(csv.reader(source))
+          if not rows or rows[0][0].strip().lower() not in {'ref', 'id', 'filename', 'file name', 'file_name'}:
+              print('Cannot establish submission history from Kaggle response.')
+              sys.exit(1)
+          if any(any(value.strip() for value in row) for row in rows[1:]):
+              Path('evidence/existing').touch()
+          PY
+          if test -f evidence/existing; then
+            echo "Existing Kaggle submissions found; skipped duplicate-risk submission."
+            exit 0
+          fi
+          kaggle competitions submit "$COMPETITION" -f submission.zip -k "$NOTEBOOK" -v 1 -m "SMITH verified 89d20b0b" | tee evidence/submit.log
+          kaggle competitions submissions "$COMPETITION" --csv > evidence/after.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smith-verified-kaggle-entry-evidence
+          path: evidence/
