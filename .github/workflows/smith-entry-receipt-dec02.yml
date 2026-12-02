@@ -1,0 +1,27 @@
+name: Read Kaggle entry receipt
+on:
+  push:
+    branches: [final-autonomous-dec02]
+    paths: [.github/workflows/smith-entry-receipt-dec02.yml]
+permissions:
+  contents: read
+jobs:
+  receipt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+    steps:
+      - run: python -m pip install kaggle==1.8.4
+      - run: |
+          python - <<'PY'
+          import json
+          import kaggle
+          entries = kaggle.api.competition_submissions('gemma-4-developer-agent')
+          for entry in entries:
+              if getattr(entry, 'description', None) == 'SMITH verified 89d20b0b':
+                  print(json.dumps({key: getattr(entry, key, None) for key in ('ref', 'id', 'status', 'public_score', 'private_score')}, default=str))
+                  break
+          else:
+              raise SystemExit('Expected entry was absent from returned records.')
+          PY
