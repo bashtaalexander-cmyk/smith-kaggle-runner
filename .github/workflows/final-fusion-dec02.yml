@@ -1,0 +1,79 @@
+name: Final FUSION 31B evaluation
+on:
+  push:
+    paths:
+      - '.github/workflows/final-fusion-dec02.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: smith-final-gpu
+  cancel-in-progress: false
+jobs:
+  starter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - run: python -m pip install kaggle==1.8.4
+      - name: Run a private copy of the official starter on Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p starter evidence
+          kaggle kernels pull ryanholbrook/getting-started-gemma-4-developer-agent -m -p starter
+          export KERNEL="alexbashta/fusion-31b-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          meta_path = Path("starter/kernel-metadata.json")
+          meta = json.loads(meta_path.read_text())
+          notebook_path = meta_path.parent / meta["code_file"]
+          notebook = json.loads(notebook_path.read_text())
+          old = "MODEL_NAME = 'gemma-4-12b-it-qat-w4a16-ct'"
+          new = "MODEL_NAME = 'gemma-4-31b-it-qat-w4a16-ct'"
+          count = 0
+          for cell in notebook["cells"]:
+              source = cell["source"]
+              source = "".join(source) if isinstance(source, list) else source
+              count += source.count(old) + source.count(new)
+              cell["source"] = source.replace(old, new)
+          assert count == 1, "Unexpected starter model selection"
+          assert meta["enable_gpu"] and not meta["enable_internet"]
+          assert meta["machine_shape"] == "NvidiaL4"
+          assert any("31b" in model for model in meta["model_sources"])
+          candidate = "from pathlib import Path\nimport shutil\nAGENT_DIR = WORKING_DIR / 'fusion_31b'\nAGENT_DIR.mkdir(exist_ok=True)\n(AGENT_DIR / 'prompts').mkdir(exist_ok=True)\n(AGENT_DIR / 'configs').mkdir(exist_ok=True)\n(AGENT_DIR / 'agent.yaml').write_text(\"\"\"name: fusion_31b\nmodel: gemma-4-31b-it-qat-w4a16-ct\ninstruction: !include prompts/system.md\ntools:\n  - run_command\n  - read_file\n  - edit_file\n  - write_file\ngenerate_content_config: !include configs/sampling.yaml\n\"\"\")\n(AGENT_DIR / 'configs/sampling.yaml').write_text(\"\"\"temperature: 0.2\ntop_p: 0.95\nmax_output_tokens: 8192\nthinking_config:\n  thinking_budget: 4096\n  include_thoughts: true\n\"\"\")\n(AGENT_DIR / 'eval_config.yaml').write_text(\"\"\"evaluation:\n  timeout_seconds: 240\n  max_tool_calls: 40\n  max_time_minutes: 8\n  max_turns: 60\n\"\"\")\n(AGENT_DIR / 'prompts/system.md').write_text(\"\"\"Solve the issue in the checked-out repository. Work only on the current task. Preserve public behavior not implicated in the report.\n\nIssue:\n{problem_description}\n{hints?}\n\n1. Identify the affected implementation and expected behavior. Search exact symbols with git grep; read focused ranges. Use one command for related searches. Re-read only when a specific unanswered question requires it.\n2. As soon as the mechanism is understood, change the production source. Prefer a small exact edit. For edit_file provide filepath, old_string and new_string. After a rejected edit, either correct it once from the actual source or use run_command with a Python heredoc and an asserted unique replacement. Use chr(92) when constructing backslashes in test strings. Do not edit tests merely to prove a fix.\n3. For multi-file changes, inspect callers and imports before deleting interfaces. Check git diff and git status after editing; these are the record of your own changes. If you see a missing import, check your diff before searching for it again.\n4. Verify the actual modified implementation, not a copy or simulated algorithm. Use a narrow existing test or an assertion importing the local checkout (PYTHONPATH=src:. when appropriate). Check module __file__ if there is ambiguity. Keep scratch files outside the repository. Do not repair unrelated dependency or test failures.\n5. Review the final diff and git diff --check; correct a demonstrated defect if needed. Stop with a plain final answer when the fix is ready. The evaluator collects the working-tree patch. Do not spend remaining calls repeating a successful action.\n\nTime is limited. Reserve the last quarter for checking the diff and a focused regression. Prefer a justified partial fix over endless exploration; do not make a speculative change solely to satisfy a quota. Keep command output bounded.\n\"\"\")\n"
+          model_cell = next(c for c in notebook["cells"] if new in c["source"] and "from swegemma.models import load_tasks" in c["source"])
+          model_cell["source"] += "\n" + candidate
+          eval_cell = next(c for c in notebook["cells"] if "SAMPLE_TASKS = tasks[:2]" in c["source"])
+          eval_cell["source"] = eval_cell["source"].replace("SAMPLE_TASKS = tasks[:2]", "by_id = {task.instance_id: task for task in tasks}\nSAMPLE_TASKS = [by_id[key] for key in ('rich_3454', 'fastapi_14609', 'requests_7328', 'rich_3063', 'fastapi_15763', 'requests_7309')]")
+          eval_cell["source"] = eval_cell["source"].replace("display(submission_df)", "submission_df.to_json(WORKING_DIR / 'predictions.jsonl', orient='records', lines=True)\ndisplay(submission_df)")
+          evidence_setup = "import hashlib, zipfile, json, os\nassert eval_config.submission_dir == AGENT_DIR\ncandidate_zip = Path(shutil.make_archive(str(WORKING_DIR / 'candidate-before-eval'), 'zip', root_dir=AGENT_DIR))\ncandidate_sha = hashlib.sha256(candidate_zip.read_bytes()).hexdigest()\nconfig_sha = hashlib.sha256((AGENT_DIR / 'eval_config.yaml').read_bytes()).hexdigest()\nprint('Active candidate', AGENT_DIR, candidate_sha, config_sha, 'max_tool_calls', max_tool_calls)\n"
+          checkpoint = "    row = dict(id=task.instance_id, resolved=result.resolved, test_exit_code=result.test_exit_code, duration_seconds=result.duration_seconds, tool_calls=result.tool_calls, prediction=result.agent_patch or '', candidate_sha256=candidate_sha, eval_config_sha256=config_sha, trace_path=f'results/traces/trace_{task.instance_id}.json', run_id=SMITH_RUN_ID)\n    journal = WORKING_DIR / 'official-verdicts.jsonl'\n    pending = journal.with_suffix('.tmp')\n    with pending.open('w', encoding='utf-8') as out:\n        if journal.exists():\n            out.write(journal.read_text(encoding='utf-8'))\n        out.write(json.dumps(row) + '\\n')\n        out.flush()\n        os.fsync(out.fileno())\n    pending.replace(journal)\n"
+          eval_cell["source"] = "SMITH_RUN_ID = " + repr(os.environ["GITHUB_RUN_ID"]) + "\n" + eval_cell["source"]
+          eval_cell["source"] = eval_cell["source"].replace("evaluator = Evaluator(eval_config)", evidence_setup + "evaluator = Evaluator(eval_config)").replace("    predictions.append(", checkpoint + "    predictions.append(")
+          compile(model_cell["source"], "model cell", "exec")
+          compile(eval_cell["source"], "evaluator cell", "exec")
+          notebook_path.write_text(json.dumps(notebook))
+          meta.pop("id_no", None)
+          meta.update(id=os.environ["KERNEL"], title=os.environ["KERNEL"].split("/")[1].replace("-", " ").title(), is_private=True)
+          meta_path.write_text(json.dumps(meta))
+          print("Kaggle notebook:", "https://www.kaggle.com/code/" + meta["id"])
+          PY
+          kaggle kernels push -p starter --accelerator NvidiaL4 -t 4200 2>&1 | tee evidence/push.log
+          for attempt in $(seq 1 144); do
+            status="$(kaggle kernels status "$KERNEL" 2>&1)"
+            printf '%s %s\n' "$(date -u +%FT%TZ)" "$status" | tee -a evidence/status.log
+            case "${status,,}" in
+              *complete*) kaggle kernels output "$KERNEL" -p evidence/output; exit 0 ;;
+              *error*|*cancel*) kaggle kernels output "$KERNEL" -p evidence/output || true; exit 1 ;;
+            esac
+            sleep 30
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fusion-31b-evidence
+          path: evidence/
