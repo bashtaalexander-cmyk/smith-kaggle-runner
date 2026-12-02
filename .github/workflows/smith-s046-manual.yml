@@ -88,3 +88,5 @@ jobs:
         with:
           name: smith-import-graph-guard-31b-evidence
           path: evidence/
+
+# Authorized official evaluator rerun 2026-12-02
