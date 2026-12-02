@@ -1,10 +1,10 @@
 # NEO OMEGA — 2 декабря 2026
 
-Kaggle зарегистрировал `submission.zip` 2 декабря в 20:03:39 UTC. Сразу после отправки официальный API вернул `SubmissionStatus.PENDING`. [Журнал отправки](https://github.com/bashtaalexander-cmyk/smith-kaggle-runner/actions/runs/46958999093/job/143741332710), [артефакт с ответом API](https://github.com/bashtaalexander-cmyk/smith-kaggle-runner/actions/runs/46958999093/artifacts/15648187131).
+Kaggle зарегистрировал `submission.zip` 2 декабря в 20:03:39 UTC. Номер заявки Kaggle `59269418`. В 20:05:03 UTC официальный API подтвердил `SubmissionStatus.PENDING`. [Повторное чтение](https://github.com/bashtaalexander-cmyk/smith-kaggle-runner/actions/runs/46959274594/job/143742341493). [Журнал отправки](https://github.com/bashtaalexander-cmyk/smith-kaggle-runner/actions/runs/46958999093/job/143741332710), [артефакт с ответом API](https://github.com/bashtaalexander-cmyk/smith-kaggle-runner/actions/runs/46958999093/artifacts/15648187131).
 
 Отправлена версия 1 ноутбука `alexbashta/smith-edit-args-31b-45332756251-1`. Из его выходного артефакта извлечён и проверен ZIP с SHA-256 `89d20b0bce4413459a18cdb4f89c4d726897d3e7a3dfad9df1f72e18e27e9c1a`. `agent.yaml` в корне. Модель `gemma-4-31b-it-qat-w4a16-ct`.
 
-[Прогон fallback и трассы](https://github.com/bashtaalexander-cmyk/smith-kaggle-runner/actions/runs/46892840531/artifacts/15613424717). Сохранился PASS `rich_3454`, потерян PASS `rich_3063`, новых PASS нет. Трасса `output/results/traces/trace_rich_3063.json` содержит 258 шагов против 35 в прошлой оценке. В конце кандидат повторяет «Done» до исчерпания шагов. Это наблюдение о завершении работы. Оно не устанавливает причину вердикта тестов.
+[Прогон fallback и трассы](https://github.com/bashtaalexander-cmyk/smith-kaggle-runner/actions/runs/46892840531/artifacts/15613424717). Сохранился PASS `rich_3454`, потерян PASS `rich_3063`, новых PASS нет. Трасса `output/results/traces/trace_rich_3063.json` содержит 258 шагов против 35 в прошлой оценке. Кандидат повторно вызвал `submit_patch` после успешного ответа (трасса, шаги 39–49), а в конце повторял «Done». Это наблюдение о завершении работы. Оно не устанавливает причину вердикта тестов.
 
 ## Указания для следующего эксперимента
 
