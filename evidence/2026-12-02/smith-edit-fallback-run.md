@@ -1,0 +1,3 @@
+# SMITH fallback evaluation
+
+[Run 46892840531](https://github.com/bashtaalexander-cmyk/smith-kaggle-runner/actions/runs/46892840531), job 143501253261, workflow commit d6ade91ed8c0b9af69f7c8bc6b66c418c5136b34. Kaggle reported 11h41m of free GPU and zero active events before dispatch. Private offline NvidiaL4, server timeout flag 3000 s. Candidate ZIP SHA-256 31c35993afac1603e766b414d5b517a283989cdeadabc5f74bbaf89f54e96a1c, loaded from exact bytes. Baseline six tasks and configuration, 24 tools, 180 s per-task and verification. Reject any regression on rich_3454 or rich_3063. Workflow currently in progress, no verdict or submission claimed. User expressly authorized eventual submission of the best verified archive. Avoid duplicate GPU runs.
