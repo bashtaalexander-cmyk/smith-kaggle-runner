@@ -25,8 +25,12 @@ jobs:
           import csv
           import sys
           from pathlib import Path
-          with Path('evidence/before.csv').open(newline='', encoding='utf-8-sig') as source:
-              rows = list(csv.reader(source))
+          raw = Path('evidence/before.csv').read_text(encoding='utf-8-sig')
+          lines = [line for line in raw.splitlines() if line.strip() and not line.startswith('Warning: Looks like')]
+          if lines == ['No submissions found']:
+              print('Kaggle reports no submissions.')
+              sys.exit(0)
+          rows = list(csv.reader(lines))
           if not rows or rows[0][0].strip().lower() not in {'ref', 'id', 'filename', 'file name', 'file_name'}:
               print('Cannot establish submission history from Kaggle response.')
               sys.exit(1)
@@ -39,6 +43,7 @@ jobs:
           fi
           kaggle competitions submit "$COMPETITION" -f submission.zip -k "$NOTEBOOK" -v 1 -m "SMITH verified 89d20b0b" | tee evidence/submit.log
           kaggle competitions submissions "$COMPETITION" --csv > evidence/after.csv
+          cat evidence/after.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
