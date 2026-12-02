@@ -1,0 +1,33 @@
+name: Final evaluator evidence extraction
+on:
+  push:
+    branches: [final-evidence-dec02]
+    paths: ['.github/workflows/final-evidence-dec02.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Extract exact evaluator results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run in 46775211477 46780542115; do
+            mkdir -p "$run"
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -D "$run"
+            python - "$run" <<'PY'
+          import sys,json,hashlib,pathlib
+          p=pathlib.Path(sys.argv[1])
+          for f in p.rglob('official-verdicts.jsonl'):
+              rows=[json.loads(s) for s in f.read_text().splitlines() if s.strip()]
+              print('RUN',p,'PASS',sum(r.get('resolved') is True for r in rows),'TOTAL',len(rows))
+              for r in rows:
+                  print(json.dumps({k:v for k,v in r.items() if k!='prediction'}), 'patch_bytes',len(r.get('prediction') or ''))
+          for f in p.rglob('candidate-before-eval.zip'):
+              print('ZIP',f,hashlib.sha256(f.read_bytes()).hexdigest())
+          PY
+          done
