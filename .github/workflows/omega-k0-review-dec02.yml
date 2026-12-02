@@ -1,0 +1,79 @@
+name: NEO OMEGA K0 Review 31B evaluation
+on:
+  push:
+    paths:
+      - '.github/workflows/omega-k0-review-dec02.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: smith-final-gpu
+  cancel-in-progress: false
+jobs:
+  starter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - run: python -m pip install kaggle==1.8.4
+      - name: Run a private copy of the official starter on Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p starter evidence
+          kaggle kernels pull ryanholbrook/getting-started-gemma-4-developer-agent -m -p starter
+          export KERNEL="alexbashta/omega-k0-review-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          meta_path = Path("starter/kernel-metadata.json")
+          meta = json.loads(meta_path.read_text())
+          notebook_path = meta_path.parent / meta["code_file"]
+          notebook = json.loads(notebook_path.read_text())
+          old = "MODEL_NAME = 'gemma-4-12b-it-qat-w4a16-ct'"
+          new = "MODEL_NAME = 'gemma-4-31b-it-qat-w4a16-ct'"
+          count = 0
+          for cell in notebook["cells"]:
+              source = cell["source"]
+              source = "".join(source) if isinstance(source, list) else source
+              count += source.count(old) + source.count(new)
+              cell["source"] = source.replace(old, new)
+          assert count == 1, "Unexpected starter model selection"
+          assert meta["enable_gpu"] and not meta["enable_internet"]
+          assert meta["machine_shape"] == "NvidiaL4"
+          assert any("31b" in model for model in meta["model_sources"])
+          candidate = "from pathlib import Path\nimport base64, hashlib, zipfile, shutil\nAGENT_DIR = WORKING_DIR / 'omega_k0_review'\ncandidate_zip = WORKING_DIR / 'candidate-before-eval.zip'\ncandidate_zip.write_bytes(base64.b64decode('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'))\nassert hashlib.sha256(candidate_zip.read_bytes()).hexdigest() == 'e713c44c09192fa65881b76d970a6e1c3f674ab0413258c9f63d5ac37f544a10'\nwith zipfile.ZipFile(candidate_zip) as bundle:\n    assert bundle.testzip() is None\n    bundle.extractall(AGENT_DIR)\n"
+          model_cell = next(c for c in notebook["cells"] if new in c["source"] and "from swegemma.models import load_tasks" in c["source"])
+          model_cell["source"] += "\n" + candidate
+          eval_cell = next(c for c in notebook["cells"] if "SAMPLE_TASKS = tasks[:2]" in c["source"])
+          eval_cell["source"] = eval_cell["source"].replace("SAMPLE_TASKS = tasks[:2]", "by_id = {task.instance_id: task for task in tasks}\nSAMPLE_TASKS = [by_id[key] for key in ('rich_3454', 'fastapi_14609', 'requests_7328', 'rich_3063', 'fastapi_15763', 'requests_7309')]")
+          eval_cell["source"] = eval_cell["source"].replace("display(submission_df)", "submission_df.to_json(WORKING_DIR / 'predictions.jsonl', orient='records', lines=True)\ndisplay(submission_df)")
+          evidence_setup = "import hashlib, zipfile, json, os\nassert eval_config.submission_dir == AGENT_DIR\ncandidate_zip = WORKING_DIR / 'candidate-before-eval.zip'\ncandidate_sha = hashlib.sha256(candidate_zip.read_bytes()).hexdigest()\nconfig_sha = hashlib.sha256((AGENT_DIR / 'eval_config.yaml').read_bytes()).hexdigest()\nprint('Active candidate', AGENT_DIR, candidate_sha, config_sha, 'max_tool_calls', max_tool_calls)\n"
+          checkpoint = "    row = dict(id=task.instance_id, resolved=result.resolved, test_exit_code=result.test_exit_code, duration_seconds=result.duration_seconds, tool_calls=result.tool_calls, prediction=result.agent_patch or '', candidate_sha256=candidate_sha, eval_config_sha256=config_sha, trace_path=f'results/traces/trace_{task.instance_id}.json', run_id=SMITH_RUN_ID)\n    journal = WORKING_DIR / 'official-verdicts.jsonl'\n    pending = journal.with_suffix('.tmp')\n    with pending.open('w', encoding='utf-8') as out:\n        if journal.exists():\n            out.write(journal.read_text(encoding='utf-8'))\n        out.write(json.dumps(row) + '\\n')\n        out.flush()\n        os.fsync(out.fileno())\n    pending.replace(journal)\n"
+          eval_cell["source"] = "SMITH_RUN_ID = " + repr(os.environ["GITHUB_RUN_ID"]) + "\n" + eval_cell["source"]
+          eval_cell["source"] = eval_cell["source"].replace("evaluator = Evaluator(eval_config)", evidence_setup + "evaluator = Evaluator(eval_config)").replace("    predictions.append(", checkpoint + "    predictions.append(")
+          compile(model_cell["source"], "model cell", "exec")
+          compile(eval_cell["source"], "evaluator cell", "exec")
+          notebook_path.write_text(json.dumps(notebook))
+          meta.pop("id_no", None)
+          meta.update(id=os.environ["KERNEL"], title=os.environ["KERNEL"].split("/")[1].replace("-", " ").title(), is_private=True)
+          meta_path.write_text(json.dumps(meta))
+          print("Kaggle notebook:", "https://www.kaggle.com/code/" + meta["id"])
+          PY
+          kaggle kernels push -p starter --accelerator NvidiaL4 -t 3600 2>&1 | tee evidence/push.log
+          for attempt in $(seq 1 144); do
+            status="$(kaggle kernels status "$KERNEL" 2>&1)"
+            printf '%s %s\n' "$(date -u +%FT%TZ)" "$status" | tee -a evidence/status.log
+            case "${status,,}" in
+              *complete*) kaggle kernels output "$KERNEL" -p evidence/output; exit 0 ;;
+              *error*|*cancel*) kaggle kernels output "$KERNEL" -p evidence/output || true; exit 1 ;;
+            esac
+            sleep 30
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: omega-k0-review-evidence
+          path: evidence/
